@@ -423,14 +423,39 @@
   .card.hero {
     border-color: #2f7a55;
     background: var(--hero-grad);
+    position: relative;
+    z-index: 3;
   }
-  /* glow only activates once the hero ticket lands (or immediately w/ reduced motion) */
-  .card.hero.glow { animation: heroGlow 3.2s ease-in-out infinite; }
+  /* subtle scale-up + bright eye-catching pulse activate once the hero ticket lands
+     (or immediately w/ reduced motion) — no rotation/wobble.
+     transform-origin keeps growth downward so it never rides into the column header */
+  .card.hero { transform-origin: center top; }
+  .card.hero.glow { transform: scale(1.02); animation: heroGlow 2.4s ease-in-out infinite; }
   @keyframes heroGlow {
-    0%, 100% { box-shadow: 0 1px 1px #0304, 0 0 0 1px #2f7a5500, 0 0 0px #4bce9700; }
-    50% { box-shadow: 0 1px 1px #0304, 0 0 0 1px #4bce9755, 0 0 18px #4bce9730; }
+    0%, 100% { box-shadow: 0 1px 1px #0304, 0 0 0 1px #2f7a5566, 0 0 8px #4bce9728; }
+    50% { box-shadow: 0 1px 1px #0304, 0 0 0 2px #4bce97, 0 0 34px #4bce9788; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .card.hero.glow { animation: none; transform: scale(1.02); box-shadow: 0 1px 1px #0304, 0 0 0 2px #4bce97cc, 0 0 24px #4bce9766; }
   }
   .card.hero .title { font-size: 15px; font-weight: 600; }
+  /* blinking green status dot, top-right of the hero card */
+  .hero-live-dot {
+    position: absolute; top: 8px; right: 8px;
+    width: 9px; height: 9px; border-radius: 50%;
+    background: #4bce97;
+    box-shadow: 0 0 0 0 #4bce9788, 0 0 6px #4bce97;
+    animation: heroDotBlink 1.4s ease-in-out infinite;
+  }
+  @keyframes heroDotBlink {
+    0%, 100% { opacity: 1;   box-shadow: 0 0 0 0 #4bce9788, 0 0 7px #4bce97; }
+    50%      { opacity: .25; box-shadow: 0 0 0 5px #4bce9700, 0 0 2px #4bce9700; }
+  }
+  /* brighter Available label on the hero card */
+  .loz.loz-available {
+    background: #1f8a5b; color: #d6ffe9;
+    box-shadow: 0 0 0 1px #4bce97aa, 0 0 9px #4bce9755;
+  }
 
   /* blocked dot */
   .blocked-dot {
@@ -449,6 +474,12 @@
   /* wont-fix column desaturated */
   .column.wontfix .card { filter: grayscale(.65) brightness(.86); opacity: .9; }
   .column.wontfix .card:hover { filter: grayscale(.2) brightness(1); opacity: 1; }
+
+  /* known-behaviour column — subtle amber border tint */
+  .column.knownbehaviour .card {
+    border-color: rgba(245, 205, 71, .42);
+    box-shadow: 0 1px 1px #03040442, inset 0 0 0 1px rgba(245, 205, 71, .10);
+  }
 
 
   /* arsenal */
@@ -789,10 +820,12 @@ const LABELS = {
   'confidential':{c:'grey'}, 'shipped':{c:'green'}, 'contract':{c:'blue'},
   'consumer':{c:'teal'}, 'B2B':{c:'teal'}, 'side-project':{c:'purple'},
   'raspberry-pi':{c:'magenta'}, 'wont-fix':{c:'grey'}, 'by-design':{c:'grey'},
-  'icebox':{c:'grey'}, 'stretch-goal':{c:'grey'}, 'unlikely':{c:'grey'}
+  'icebox':{c:'grey'}, 'stretch-goal':{c:'grey'}, 'unlikely':{c:'grey'},
+  'ongoing':{c:'yellow'}, 'no-deadlines':{c:'grey'},
+  'known-behaviour':{c:'orange'}, 'data':{c:'teal'}, 'feedback':{c:'blue'}
 };
 function lozHtml(label){
-  if(label === '🟢 Available') return `<span class="loz loz-green">🟢 Available</span>`;
+  if(label === '🟢 Available') return `<span class="loz loz-available">🟢 Available</span>`;
   if(label === 'arsenal') return `<span class="loz arsenal-loz">⚪ AFC Champions</span>`;
   const def = LABELS[label] || {c:'grey'};
   return `<span class="loz loz-${def.c}">${label}</span>`;
@@ -826,8 +859,8 @@ const COLUMNS = [
     { id:'PETER-012', title:"Celebrating Arsenal's Premier League title", prio:'critical',
       labels:['personal','arsenal','non-negotiable','overdue'], arsenal:true,
       desc:'Long overdue. Blocked for 21 years. Finally shipped May 2026.' },
-    { id:'PMU-016', title:'Being a better dad', prio:'critical', labels:['personal','non-negotiable'],
-      desc:'Top of the board. No definition of done. Fine with that.' },
+    { id:'PMU-016', title:'Being the best dad possible', prio:'critical', labels:['personal','ongoing','no-deadlines'],
+      desc:'No definition of done. No KPIs. No retrospective needed. Just the most important thing on the board.' },
     { id:'PMU-017', title:'Getting comfortable with uncertainty', prio:'high', labels:['personal','in-progress'],
       desc:'Career transitions are a feature, not a bug. Still convincing myself.' },
     { id:'PMU-018', title:'Reading more, scrolling less', prio:'medium', labels:['personal','recurring'],
@@ -856,6 +889,16 @@ const COLUMNS = [
       desc:'Closed. Not the plan. My engineers will always be better at it than me.' },
     { id:'PETER-031', title:'Tolerating bad UX silently', prio:'none', labels:['wont-fix','by-design'],
       desc:'Cannot be suppressed. Occupational hazard.' }
+  ]},
+  { name:'Known Behaviour', knownbehaviour:true, tickets:[
+    { id:'PMU-040', title:'Checking new user reviews, feedback and KPI dashboards before anything else', prio:'none', labels:['known-behaviour','by-design'],
+      desc:'Every morning. Before Slack, before email, before anything. Not changing.' },
+    { id:'PMU-041', title:'Questioning the first data pull', prio:'none', labels:['known-behaviour','data'],
+      desc:'It\'s never the full picture. Digging further is not optional.' },
+    { id:'PMU-042', title:'Thinking in funnels', prio:'none', labels:['known-behaviour','by-design'],
+      desc:'See a product. See the drop-off. Can\'t switch it off.' },
+    { id:'PMU-044', title:'Reopening closed feedback tickets', prio:'none', labels:['known-behaviour','feedback'],
+      desc:'If it came up twice it\'s not an edge case.' }
   ]}
 ];
 
@@ -867,9 +910,11 @@ function ticketHtml(t){
   const lozes = t.labels.map(lozHtml).join('');
   const field = t.field ? `<div class="custom-field"><span class="cf-label">${t.field.label}</span><a class="cf-val" href="${t.field.href}">${t.field.value}</a></div>` : '';
   const blockedDot = t.blocked ? '<span class="blocked-dot" title="Blocked"></span>' : '';
+  const heroDot = t.hero ? '<span class="hero-live-dot" title="Available"></span>' : '';
   const doneCheck = t.done ? '<svg class="prio" width="14" height="14" viewBox="0 0 14 14" fill="#4bce97"><path d="M7 0a7 7 0 100 14A7 7 0 007 0zm3.4 5.1L6.2 9.3a.8.8 0 01-1.1 0L3.6 7.8a.8.8 0 011.1-1.1l.9.9 3.6-3.6a.8.8 0 011.2 1.1z"/></svg>' : '';
   return `
   <div class="${cls.join(' ')}" data-id="${t.id}" draggable="true" ${t.arsenal?'data-arsenal="1"':''}>
+    ${heroDot}
     <div class="title">${t.title}</div>
     ${t.desc?`<div class="desc">${t.desc}</div>`:''}
     <div class="lozenges">${lozes}</div>
@@ -888,7 +933,7 @@ function buildBoard(){
   const board = document.getElementById('board');
   COLUMNS.forEach(col=>{
     const colEl = document.createElement('div');
-    colEl.className = 'column' + (col.wontfix?' wontfix':'');
+    colEl.className = 'column' + (col.wontfix?' wontfix':'') + (col.knownbehaviour?' knownbehaviour':'');
     colEl.innerHTML = `
       <div class="col-head">
         <span class="col-title">${col.name}</span>
